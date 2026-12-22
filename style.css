@@ -1,0 +1,158 @@
+* {
+  box-sizing:border-box;
+}
+body {
+  margin:auto;
+  max-width:760px;
+  padding:22px 16px 60px;
+  background:#f3f5f8;
+  color:#142440;
+  font:16px system-ui;
+}
+header,nav,.row,article {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+}
+header {
+  font-weight:750;
+  font-size:23px;
+  letter-spacing:-1px;
+}
+small,p {
+  font-size:14px;
+  color:#51617b;
+  letter-spacing:0;
+  font-weight:450;
+}
+svg {
+  vertical-align:middle;
+  margin-right:8px;
+}
+nav {
+  margin:22px 0 15px;
+  background:#e2e7ef;
+  padding:4px;
+  border-radius:14px;
+  gap:0;
+}
+button,input,select,a {
+  font:inherit;
+  color:inherit;
+  padding:12px;
+  border:0;
+  border-radius:10px;
+  background:white;
+  min-height:46px;
+}
+button,a {
+  cursor:pointer;
+  font-weight:650;
+}
+nav button {
+  background:none;
+  font-size:14px;
+  flex:auto;
+  padding:6px;
+}
+nav .on {
+  background:white;
+  color:#274ecd;
+  box-shadow:0 2px 6px #21355219;
+}
+section {
+  background:#11223b;
+  color:white;
+  padding:18px;
+  border-radius:18px;
+}
+canvas,video {
+  width:100%;
+  height:170px;
+  display:block;
+  object-fit:contain;
+  margin:12px 0;
+}
+section small {
+  color:#c4cfe0;
+}
+#stats {
+  font:14px monospace;
+  line-height:1.6;
+}
+label {
+  flex:1;
+  min-width:0;
+  font-size:14px;
+  font-weight:600;
+}
+input,select {
+  width:100%;
+  border:1px solid #ccd5e2;
+  margin-top:6px;
+  font-size:16px;
+}
+select {
+  appearance:none;
+  background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Cpath d='M1 1L8 8L15 1' stroke='%23122440' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;
+}
+.fields {
+  margin:16px 0;
+}
+#go {
+  background:#3156df;
+  color:white;
+  flex:1;
+}
+#go.stop {
+  background:#bd343f;
+}
+article {
+  background:white;
+  margin:10px 0;
+  padding:12px;
+  border-radius:12px;
+  flex-wrap:wrap;
+  overflow-wrap:anywhere;
+}
+article div {
+  flex:1;
+  min-width:80px;
+}
+a {
+  color:#274ecd;
+  background:#edf2ff;
+  text-decoration:none;
+  font-size:14px;
+}
+audio,img {
+  width:100%;
+  max-height:180px;
+  object-fit:contain;
+}
+h2 {
+  font-size:19px;
+  margin:26px 0 0;
+}
+[hidden] {
+  display:none!important;
+}
+button:disabled {
+  opacity:.6;
+}
+#msg {
+  min-height:20px;
+}
+
+
+#cameraField,#duration {
+  flex:0 0 132px;
+}
+video {
+  height:auto;
+  max-height:46vh;
+}
+header span {
+  font-size:clamp(18px,5vw,23px);
+}

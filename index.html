@@ -1,55 +1,66 @@
-<!doctype html><html lang="ca"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sensor Lab</title>
-<style>
-*{box-sizing:border-box}body{margin:auto;max-width:760px;padding:22px 16px 60px;background:#f3f5f8;color:#142440;font:16px system-ui}header,nav,.row,article{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-weight:750;font-size:23px;letter-spacing:-1px}small,p{font-size:14px;color:#51617b;letter-spacing:0;font-weight:450}svg{vertical-align:middle;margin-right:8px}nav{margin:22px 0 15px;background:#e2e7ef;padding:4px;border-radius:14px;gap:0}button,input,select,a{font:inherit;color:inherit;padding:12px;border:0;border-radius:10px;background:white;min-height:46px}button,a{cursor:pointer;font-weight:650}nav button{background:none;font-size:14px;flex:auto;padding:6px}nav .on{background:white;color:#274ecd;box-shadow:0 2px 6px #21355219}section{background:#11223b;color:white;padding:18px;border-radius:18px}canvas,video{width:100%;height:170px;display:block;object-fit:contain;margin:12px 0}section small{color:#c4cfe0}#stats{font:14px monospace;line-height:1.6}label{flex:1;min-width:0;font-size:14px;font-weight:600}input,select{width:100%;border:1px solid #ccd5e2;margin-top:6px;font-size:16px}select{appearance:none;background:white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Cpath d='M1 1L8 8L15 1' stroke='%23122440' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center}.fields{margin:16px 0}#go{background:#3156df;color:white;flex:1}#go.stop{background:#bd343f}article{background:white;margin:10px 0;padding:12px;border-radius:12px;flex-wrap:wrap;overflow-wrap:anywhere}article div{flex:1;min-width:80px}a{color:#274ecd;background:#edf2ff;text-decoration:none;font-size:14px}audio,img{width:100%;max-height:180px;object-fit:contain}h2{font-size:19px;margin:26px 0 0}[hidden]{display:none!important}button:disabled{opacity:.6}#msg{min-height:20px}
-</style>
-<header><span><svg width="35" height="35" viewBox="0 0 36 36"><rect width="36" height="36" rx="10" fill="#3156df"/><path d="M5 19H11L15 8L21 28L25 16H31" stroke="white" fill="none" stroke-width="2.6"/></svg>Sensor Lab</span><small>Captura local</small></header>
-<nav><button class="on">Acceleròmetre</button><button>Micròfon</button><button>Càmera</button></nav>
-<section><div class="row"><b id="state">A punt</b><small id="time">0,0 s</small></div>
-<canvas width="900" height="260"></canvas><video hidden autoplay playsinline muted></video><div id="stats"></div></section>
-<div class="row fields"><label>Etiqueta<input id="tag" maxlength="48" placeholder="Ex. caminant"></label><label style="flex:0 0 115px" id="duration">Durada<select><option value="5">5 s</option><option selected value="10">10 s</option><option value="20">20 s</option><option value="30">30 s</option><option value="60">60 s</option></select></label></div>
-<div class="row"><button id="go">Inicia la captura</button><button id="closeCam" hidden>Tanca</button></div>
-<p id="msg" role="status"></p><h2>Captures <span id="count">0</span></h2>
-<p>Descarrega les captures abans de sortir o recarregar la pàgina. Es guarden només en aquesta pestanya.</p><div id="list"></div>
-<script>
-const $=s=>document.querySelector(s),go=$('#go'),msg=$('#msg'),tag=$('#tag'),dur=$('select'),stats=$('#stats'),stateEl=$('#state'),canvas=$('canvas'),ctx=canvas.getContext('2d'),video=$('video'),closeCam=$('#closeCam'),tabs=[...document.querySelectorAll('nav button')];
-let mode=0,busy=false,start,rows=[],stream,rec,frame,timeout,ac,an,data,label,session=0,lastPaint=0;
-function grid(){ctx.clearRect(0,0,900,260);ctx.strokeStyle='#29405b';ctx.beginPath();for(let x=0;x<=900;x+=75){ctx.moveTo(x,0);ctx.lineTo(x,260)}for(let y=10;y<=250;y+=40){ctx.moveTo(0,y);ctx.lineTo(900,y)}ctx.stroke()}
-function selectMode(i){mode=i;tabs.forEach((b,j)=>b.className=i===j?'on':'');$('#duration').hidden=i===2;go.textContent=i===2?'Obre la càmera':'Inicia la captura';stateEl.textContent='A punt';$('#time').textContent='';grid();stats.innerHTML=['<span style="color:#67efcd">X</span> · <span style="color:#ffb564">Y</span> · <span style="color:#96acff">Z</span> &nbsp; m/s² amb gravetat','Forma d’ona · àudio','Previsualització · càmera posterior preferent'][i];msg.textContent=['Mantén la pantalla encesa durant la captura.','Enregistra només sons que tinguis permís per captar.','Prem el botó per veure la imatge abans de fer la foto.'][i]}
-tabs.forEach((b,i)=>b.onclick=()=>selectMode(i));selectMode(0);
-function add(blob,ext,info,name){
-if(!blob?.size)return;
-const item=document.createElement('article'),title=document.createElement('div'),link=document.createElement('a'),del=document.createElement('button'),url=URL.createObjectURL(blob);
-title.textContent=name;title.append(document.createElement('br'));let sub=document.createElement('small');sub.textContent=info;title.append(sub);link.href=url;link.download=name.replace(/[^\p{L}\d_-]/gu,'_')+'_'+Date.now()+'.'+ext;link.textContent='Desa '+ext.toUpperCase();del.textContent='×';del.setAttribute('aria-label','Elimina la captura');del.onclick=()=>{if(confirm('Vols eliminar aquesta captura?')){item.remove();URL.revokeObjectURL(url);countItems()}};item.append(title,link,del);
-if(ext!=='csv'){let preview=document.createElement(ext==='jpg'?'img':'audio');preview.controls=true;preview.src=url;item.append(preview)}
-$('#list').prepend(item);countItems()}
-function countItems(){$('#count').textContent=$('#list').childElementCount}
-function motion(e){let a=e.accelerationIncludingGravity;if(!a||![a.x,a.y,a.z].every(Number.isFinite))return;rows.push([performance.now()-start,a.x,a.y,a.z])}
-function report(){let n=rows.length;if(n<2)return 'Esperant dades…';let gap=0;for(let i=1;i<n;i++)gap=Math.max(gap,rows[i][0]-rows[i-1][0]);return ((n-1)*1000/(rows[n-1][0]-rows[0][0])).toFixed(1)+' Hz · '+n+' lectures · pausa màx. '+Math.round(gap)+' ms'}
-function line(color,points){ctx.strokeStyle=color;ctx.lineWidth=3;ctx.beginPath();for(let [x,y] of points)ctx.lineTo(x,y);ctx.stroke()}
-function paint(t){if(!busy)return;frame=requestAnimationFrame(paint);if(t-lastPaint<65)return;lastPaint=t;let ms=performance.now()-start;$('#time').textContent=(ms/1000).toFixed(1)+' s';grid();
-if(!mode){let part=rows.filter(r=>r[0]>=ms-4000);['#67efcd','#ffb564','#96acff'].forEach((c,i)=>line(c,part.map(r=>[900+(r[0]-ms)*.225,130-r[i+1]*5])));stats.textContent=report()}
-else if(an){an.getByteTimeDomainData(data);line('#67efcd',Array.from(data,(v,i)=>[900*i/data.length,130+(v-128)*2]))}}
-function lock(val){busy=val;[...tabs,tag,dur].forEach(b=>b.disabled=val)}
-function stop(reason=''){if(!busy)return;session++;clearTimeout(timeout);cancelAnimationFrame(frame);window.removeEventListener('devicemotion',motion);
-if(!mode&&rows.length>1){let csv='timestamp_ms,acc_x,acc_y,acc_z,label,sample_id\n'+rows.map(r=>r.map(v=>v.toFixed(5)).join(',')+','+label+','+startID).join('\n');stats.textContent=report();add(new Blob([csv],{type:'text/csv'}),'csv',report(),label)}
-else if(!mode&&!reason)reason='Sense prou lectures. Comprova els permisos de moviment i prova-ho en un mòbil.';
-if(rec?.state==='recording')rec.stop();rec=null;stream?.getTracks().forEach(t=>t.stop());stream=null;ac?.close();ac=an=null;video.srcObject=null;video.hidden=closeCam.hidden=true;canvas.hidden=false;lock(false);go.disabled=false;go.className='';go.textContent=mode===2?'Obre la càmera':'Inicia la captura';stateEl.textContent=reason?'Aturat':'A punt';msg.textContent=reason||'Pots revisar la captura a sota.'}
-let startID;
-closeCam.onclick=()=>stop('Càmera tancada.');
-go.onclick=async()=>{
-if(busy){if(mode!==2)return stop();let c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;if(!c.width)return;let name=label;c.getContext('2d').drawImage(video,0,0);c.toBlob(b=>add(b,'jpg',c.width+' × '+c.height,name),'image/jpeg',.94);return stop()}
-label=tag.value.trim();if(!/^[\p{L}\d][\p{L}\d _-]*$/u.test(label)){msg.textContent='Escriu una etiqueta amb lletres, números, espais o guions.';tag.focus();return}
-let id=++session;startID=Date.now();rows=[];lock(true);go.disabled=true;stateEl.textContent='Demanant permís…';msg.textContent='';$('#time').textContent='';
-try{
-if(!isSecureContext)throw Error('Obre la web amb HTTPS.');
-if(!mode){if(!window.DeviceMotionEvent)throw Error('Aquest navegador no ofereix dades de moviment.');if(DeviceMotionEvent.requestPermission&&await DeviceMotionEvent.requestPermission()!=='granted')throw Error('Cal donar permís per al moviment.');if(session!==id)return;window.addEventListener('devicemotion',motion)}
-else{
-if(mode===1&&window.AudioContext){ac=new AudioContext();ac.resume().catch(()=>{})}
-let s=await navigator.mediaDevices.getUserMedia(mode===1?{audio:true}:{video:{facingMode:{ideal:'environment'}}});if(session!==id){s.getTracks().forEach(t=>t.stop());return}stream=s;
-if(mode===2){video.hidden=false;canvas.hidden=true;closeCam.hidden=false;video.srcObject=s;await video.play();if(session!==id)return;go.disabled=false;go.textContent='Fes la foto';stateEl.textContent='En directe';return}
-let chunks=[],name=label,r=new MediaRecorder(s);rec=r;r.ondataavailable=e=>chunks.push(e.data);r.onstop=()=>{let type=chunks[0]?.type||r.mimeType;add(new Blob(chunks,{type}),type.includes('mp4')?'m4a':type.includes('ogg')?'ogg':'webm','Àudio',name)};r.start();
-if(ac){an=ac.createAnalyser();ac.createMediaStreamSource(s).connect(an);data=new Uint8Array(an.fftSize)}}
-start=performance.now();stateEl.textContent='Enregistrant';go.disabled=false;go.textContent='Atura la captura';go.className='stop';timeout=setTimeout(()=>stop(),Number(dur.value)*1000);frame=requestAnimationFrame(paint)
-}catch(e){if(id===session)stop(e.name==='NotAllowedError'?'Permís denegat. Revisa els permisos del lloc al navegador.':e.message)}};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&busy)stop('Captura interrompuda en sortir de la pestanya.')});
-</script></html>
+<!doctype html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sensor-capture</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="script.js">
+</script>
+</head>
+<body>
+<header>
+<span>
+<svg width="35" height="35" viewBox="0 0 36 36">
+<rect width="36" height="36" rx="10" fill="#3156df"/>
+<path d="M5 19H11L15 8L21 28L25 16H31" stroke="white" fill="none" stroke-width="2.6"/>
+</svg>sensor-capture</span>
+<small>Captura local</small>
+</header>
+<nav>
+<button class="on">Acceleròmetre</button>
+<button>Micròfon</button>
+<button>Càmera</button>
+</nav>
+<section>
+<div class="row">
+<b id="state">A punt</b>
+<small id="time">0,0 s</small>
+</div>
+<canvas width="900" height="260">
+</canvas>
+<video hidden autoplay playsinline muted>
+</video>
+<div id="stats">
+</div>
+</section>
+<div class="row fields">
+<label>Etiqueta<input id="tag" maxlength="48" placeholder="Ex. caminant">
+</label>
+<label id="duration">Durada<select>
+<option value="5">5 s</option>
+<option selected value="10">10 s</option>
+<option value="20">20 s</option>
+<option value="30">30 s</option>
+<option value="60">60 s</option>
+</select>
+</label>
+<label id="cameraField" hidden>Càmera<select id="camera">
+<option value="environment">Posterior</option>
+<option value="user">Frontal</option>
+</select>
+</label>
+</div>
+<div class="row">
+<button id="go">Inicia la captura</button>
+<button id="closeCam" hidden>Tanca</button>
+</div>
+<p id="msg" role="status">
+</p>
+<h2>Captures <span id="count">0</span>
+</h2>
+<p>Descarrega les captures abans de sortir o recarregar la pàgina. Es guarden només en aquesta pestanya.</p>
+<div id="list">
+</div>
+</body>
+</html>
